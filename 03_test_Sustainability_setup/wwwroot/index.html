@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo List</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      padding: 2rem;
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 2rem;
+      font-size: 2rem;
+      color: #1a1a2e;
+    }
+
+    #todo-list {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      overflow: hidden;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.13); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.25rem;
+    }
+
+    .card-title { font-size: 1.05rem; font-weight: 600; }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-done       { background: #d1fae5; color: #065f46; }
+    .badge-inprogress { background: #fef3c7; color: #92400e; }
+    .badge-todo       { background: #e5e7eb; color: #374151; }
+
+    .card-details {
+      display: none;
+      padding: 0 1.25rem 1.25rem;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .card-details.open { display: block; }
+
+    .detail-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    .detail-label {
+      font-weight: 600;
+      min-width: 90px;
+      color: #6b7280;
+    }
+
+    .chevron {
+      font-size: 0.75rem;
+      margin-left: 0.5rem;
+      transition: transform 0.2s;
+      color: #9ca3af;
+    }
+
+    .card.open .chevron { transform: rotate(180deg); }
+
+    #error {
+      text-align: center;
+      color: #dc2626;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Todo List</h1>
+  <div id="todo-list"></div>
+  <p id="error" hidden>Failed to load todos.</p>
+
+  <script>
+    function badgeClass(status) {
+      if (status === 'Done') return 'badge-done';
+      if (status === 'In Progress') return 'badge-inprogress';
+      return 'badge-todo';
+    }
+
+    function buildCard(todo) {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="card-title">${todo.title}</span>
+          <span>
+            <span class="badge ${badgeClass(todo.status)}">${todo.status}</span>
+            <span class="chevron">&#9660;</span>
+          </span>
+        </div>
+        <div class="card-details">
+          <div class="detail-row"><span class="detail-label">Description</span><span>${todo.description}</span></div>
+          <div class="detail-row"><span class="detail-label">Deadline</span><span>${todo.deadline}</span></div>
+          <div class="detail-row"><span class="detail-label">Priority</span><span>${todo.priority}</span></div>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        const details = card.querySelector('.card-details');
+        details.classList.toggle('open');
+        card.classList.toggle('open');
+      });
+
+      return card;
+    }
+
+    async function loadTodos() {
+      try {
+        const res = await fetch('/api/todos');
+        if (!res.ok) throw new Error();
+        const todos = await res.json();
+        const list = document.getElementById('todo-list');
+        todos.forEach(todo => list.appendChild(buildCard(todo)));
+      } catch {
+        document.getElementById('error').hidden = false;
+      }
+    }
+
+    loadTodos();
+  </script>
+</body>
+</html>
